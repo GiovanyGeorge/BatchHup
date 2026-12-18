@@ -1,0 +1,185 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-size: var(--text-body);
+    line-height: var(--lh-body);
+    overflow-x: hidden;
+  }
+
+  html[lang='ar'] body {
+    line-height: var(--lh-ar-body);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--text-primary);
+    line-height: var(--lh-tight);
+    letter-spacing: -0.015em;
+    margin: 0;
+  }
+
+  html[lang='ar'] h1,
+  html[lang='ar'] h2,
+  html[lang='ar'] h3,
+  html[lang='ar'] h4 {
+    letter-spacing: 0;
+    line-height: 1.38;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Fluid full-width container with balanced clamp() horizontal padding */
+.bh-container {
+  width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
+  padding-inline: var(--gutter-fluid);
+}
+
+/* Typography helpers mapped to tokens */
+.bh-display {
+  font-size: var(--text-display);
+  font-weight: 700;
+}
+
+.bh-page-title {
+  font-size: var(--text-page-title);
+  font-weight: 700;
+}
+
+.bh-section-title {
+  font-size: var(--text-section-title);
+  font-weight: 600;
+}
+
+.bh-card-title {
+  font-size: var(--text-card-title);
+  font-weight: 600;
+}
+
+.bh-caption {
+  font-size: var(--text-caption);
+  color: var(--text-muted);
+}
+
+/* Frosted Royal Blue Glassmorphism Navbar (with opaque fallback for older browsers) */
+.bh-glass-nav {
+  background-color: var(--nav-bg);
+  border: 1px solid var(--nav-border);
+  box-shadow: var(--nav-shadow);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .bh-glass-nav {
+    background-color: var(--nav-bg-glass);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(16px) saturate(160%);
+  }
+
+  .bh-glass-nav-drawer {
+    background-color: var(--nav-bg-sub);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(16px) saturate(160%);
+  }
+}
+
+/* Keep PDF.js textLayer metrics isolated from page typography & RTL line-height */
+.textLayer {
+  direction: ltr;
+  line-height: 1 !important;
+  letter-spacing: normal !important;
+  word-spacing: normal !important;
+  text-align: left !important;
+  transform-origin: 0 0;
+}
+
+/* Subtle CSS Digital Grid Pattern (low opacity, non-distracting) */
+.bh-digital-grid {
+  background-image:
+    linear-gradient(to right, rgba(59, 91, 219, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 91, 219, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Bidirectional mixed-text helper for filenames/technical strings inside RTL */
+.bh-bidi-auto {
+  unicode-bidi: plaintext;
+}
+
+/* Skeleton shimmer */
+@keyframes bh-pulse {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.bh-skeleton {
+  background-color: var(--bg-surface-muted);
+  animation: bh-pulse 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .bh-skeleton {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
