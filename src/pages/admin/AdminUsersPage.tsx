@@ -114,9 +114,21 @@ export function AdminUsersPage() {
         body: JSON.stringify(validated.data),
       });
 
-      const json = (await response.json().catch(() => ({}))) as { error?: string };
+      const rawText = await response.text();
+      let parsedError: string | undefined;
+      try {
+        const json = JSON.parse(rawText) as { error?: string };
+        parsedError = json.error;
+      } catch {
+        // Non-JSON response (e.g. 404 on local Vite dev or Vercel crash page)
+      }
       if (!response.ok) {
-        throw new Error(json.error || t.states.errorDescription);
+        const detail =
+          parsedError ||
+          (response.status === 404
+            ? 'Invitation endpoint (/api/admin/invite) is not available here. Deploy to Vercel with SUPABASE_SERVICE_ROLE_KEY or run `vercel dev`.'
+            : `Request failed (HTTP ${response.status}).`);
+        throw new Error(detail);
       }
 
       setInviteOpen(false);
