@@ -9,13 +9,16 @@ export interface VerifiedAdminCaller {
 }
 
 function getServerSupabaseAdmin(): SupabaseClient | null {
-  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
   const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 
   if (
     !url ||
     !serviceRoleKey ||
     url.includes('your-project-id.supabase.co') ||
+    url.includes('supabase.com/dashboard') ||
     serviceRoleKey.includes('your-supabase-service-role-key')
   ) {
     return null;
@@ -34,6 +37,16 @@ export async function requireAdminCaller(
   res: VercelResponse,
   options: { requireSuperAdmin?: boolean } = {},
 ): Promise<VerifiedAdminCaller | null> {
+  const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (serviceRoleKey.startsWith('sb_publishable_')) {
+    res.status(503).json({
+      error:
+        'SUPABASE_SERVICE_ROLE_KEY is set to a publishable key (sb_publishable_...). Use the Supabase secret/service_role key instead.',
+      code: 'SERVER_CONFIG_INVALID',
+    });
+    return null;
+  }
+
   const supabaseAdmin = getServerSupabaseAdmin();
   if (!supabaseAdmin) {
     res.status(503).json({
@@ -67,8 +80,25 @@ export async function requireAdminCaller(
     .eq('id', userData.user.id)
     .maybeSingle();
 
-  if (profileError || !profile || !profile.is_active) {
-    res.status(403).json({ error: 'Active administrator access is required.', code: 'FORBIDDEN' });
+  if (profileError) {
+    res.status(500).json({
+      error: `Failed to verify administrator profile (${profileError.message}). Verify that SUPABASE_SERVICE_ROLE_KEY in Vercel is the service_role/secret key.`,
+      code: 'PROFILE_CHECK_FAILED',
+    });
+    return null;
+  }
+
+  if (!profile) {
+    res.status(403).json({
+      error:
+        'No administrator profile found for this user. If this account is an active admin, verify that SUPABASE_SERVICE_ROLE_KEY in Vercel is the service_role/secret key (not the anon/publishable key).',
+      code: 'FORBIDDEN',
+    });
+    return null;
+  }
+
+  if (!profile.is_active) {
+    res.status(403).json({ error: 'Administrator account is inactive.', code: 'FORBIDDEN' });
     return null;
   }
 
