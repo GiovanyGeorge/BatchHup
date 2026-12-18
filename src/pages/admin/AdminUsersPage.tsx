@@ -12,6 +12,7 @@ import { useLanguage } from '@/i18n';
 import { validateAdminInviteInput } from '@/lib/validation';
 import { useAuth } from '@/services/auth/AuthContext';
 import { adminDataClient } from '@/services/data';
+import { getSupabaseClient } from '@/services/supabase/client';
 import type { AdminProfile, AdminRole } from '@/types/domain';
 
 export function AdminUsersPage() {
@@ -97,7 +98,16 @@ export function AdminUsersPage() {
       return;
     }
 
-    if (!session?.access_token) {
+    let accessToken = session?.access_token ?? '';
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data: freshSession } = await supabase.auth.getSession();
+      if (freshSession.session?.access_token) {
+        accessToken = freshSession.session.access_token;
+      }
+    }
+
+    if (!accessToken) {
       showToast(t.admin.login.notConfigured, 'error');
       return;
     }
@@ -108,7 +118,7 @@ export function AdminUsersPage() {
       const response = await fetch('/api/admin/invite', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${session.access_token}`,
+          Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(validated.data),

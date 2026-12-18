@@ -52,7 +52,12 @@ export async function requireAdminCaller(
 
   const { data: userData, error: userError } = await supabaseAdmin.auth.getUser(token);
   if (userError || !userData.user) {
-    res.status(401).json({ error: 'Invalid or expired session token.', code: 'UNAUTHORIZED' });
+    res.status(401).json({
+      error: userError?.message
+        ? `Invalid or expired session token (${userError.message}).`
+        : 'Invalid or expired session token.',
+      code: 'UNAUTHORIZED',
+    });
     return null;
   }
 
