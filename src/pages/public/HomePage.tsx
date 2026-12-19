@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BookOpen, BookOpenCheck, Clock } from 'lucide-react';
+import { ArrowRight, BookOpen, BookOpenCheck, Clock, Megaphone } from 'lucide-react';
+import { AnnouncementCard } from '@/components/announcements/AnnouncementCard';
 import { HeroSection } from '@/components/home/HeroSection';
 import { SectionTopologyAccent } from '@/components/illustrations/NetworkPatterns';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { SubjectCardSkeleton } from '@/components/ui/Skeleton';
+import { Skeleton, SubjectCardSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/StatePanels';
 import { SubjectCard } from '@/components/ui/SubjectCard';
 import { envConfig } from '@/config/env';
@@ -14,7 +15,7 @@ import { formatReadableDate } from '@/lib/date';
 import { readLocalReadingProgress } from '@/lib/readingProgress';
 import { useAuth } from '@/services/auth/AuthContext';
 import { publicDataClient, studentStudyClient } from '@/services/data';
-import type { Subject } from '@/types/domain';
+import type { Announcement, Subject } from '@/types/domain';
 
 interface ContinueReadingState {
   resourceId: string;
@@ -32,8 +33,11 @@ export function HomePage() {
 
   const [searchValue, setSearchValue] = useState('');
   const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [announcementsLoading, setAnnouncementsLoading] = useState(true);
+  const [announcementsError, setAnnouncementsError] = useState<string | null>(null);
   const [continueItem, setContinueItem] = useState<ContinueReadingState | null>(null);
 
   const loadSubjects = useCallback(async () => {
@@ -49,9 +53,30 @@ export function HomePage() {
     }
   }, [t.home.loadError]);
 
+  const loadAnnouncements = useCallback(async () => {
+    setAnnouncementsLoading(true);
+    setAnnouncementsError(null);
+    try {
+      const data = await publicDataClient.listPublishedAnnouncements({ limit: 3 });
+      setAnnouncements(data);
+    } catch (err) {
+      setAnnouncementsError(
+        err instanceof Error ? err.message : t.announcements.loadError,
+      );
+    } finally {
+      setAnnouncementsLoading(false);
+    }
+  }, [t.announcements.loadError]);
+
   useEffect(() => {
     void loadSubjects();
-  }, [loadSubjects]);
+    void loadAnnouncements();
+  }, [loadSubjects, loadAnnouncements]);
+
+  const subjectsById = useMemo(
+    () => new Map(subjects.map((s) => [s.id, s])),
+    [subjects],
+  );
 
   useEffect(() => {
     let active = true;
@@ -121,35 +146,102 @@ export function HomePage() {
         }}
       />
 
+      {/* Latest Announcements Section (immediately after Hero, before Subjects) */}
+      <section aria-labelledby="home-announcements-heading" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 id="home-announcements-heading" className="bh-section-title">
+              {t.announcements.latestTitle}
+            </h2>
+          </div>
+          <Link
+            to="/announcements"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent-primary-text)] hover:underline"
+          >
+            <span>{t.announcements.viewAll}</span>
+            <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+          </Link>
+        </div>
+
+        {announcementsLoading ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <Skeleton key={idx} className="h-40 w-full rounded-[var(--radius-lg)]" />
+            ))}
+          </div>
+        ) : announcementsError ? (
+          <ErrorState
+            title={t.announcements.loadError}
+            description={announcementsError}
+            onRetry={() => void loadAnnouncements()}
+          />
+        ) : announcements.length === 0 ? (
+          <EmptyState
+            icon={<Megaphone className="h-6 w-6" aria-hidden="true" />}
+            title={t.announcements.emptyHomeTitle}
+            description={t.announcements.emptyHomeDescription}
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {announcements.map((item) => (
+              <AnnouncementCard
+                key={item.id}
+                announcement={item}
+                subjectsById={subjectsById}
+                compact
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
       {continueItem && (
         <section
           aria-labelledby="continue-reading-heading"
-          className="bh-digital-grid relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--accent-primary-border)] bg-[var(--bg-surface)] p-5 sm:p-6 shadow-[var(--shadow-xs)]"
+          className="relative overflow-hidden rounded-[var(--radius-xl)] border border-white/15 bg-[#0c1e4a] p-5 sm:p-6 text-white shadow-[var(--shadow-sm)]"
         >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <img
+            src="/images/batchhub-study-banner.png"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(95deg, rgba(6, 18, 48, 0.90) 0%, rgba(12, 30, 74, 0.78) 58%, rgba(6, 18, 48, 0.56) 100%)',
+            }}
+          />
+          <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3.5 min-w-0">
-              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]">
+              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-white/25 bg-white/15 text-white backdrop-blur-sm">
                 <BookOpenCheck className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="flex flex-col gap-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2
                     id="continue-reading-heading"
-                    className="text-sm font-semibold text-[var(--accent-primary-text)]"
+                    className="text-sm font-semibold text-[#c7d8ff]"
                   >
                     {t.home.continueReadingTitle}
                   </h2>
-                  <Badge tone="primary">
+                  <Badge tone="primary" className="border-white/25 bg-white/15 text-white">
                     {t.reader.pageOf} {continueItem.lastPage}
                   </Badge>
                   {continueItem.isLocalOnly && (
-                    <Badge tone="neutral">{t.home.continueReadingLocalNotice}</Badge>
+                    <Badge tone="neutral" className="border-white/20 bg-white/10 text-[#dbe5ff]">
+                      {t.home.continueReadingLocalNotice}
+                    </Badge>
                   )}
                 </div>
-                <p className="bh-bidi-auto font-semibold text-base text-[var(--text-primary)] truncate">
+                <p className="bh-bidi-auto font-semibold text-base text-white truncate">
                   {continueItem.resourceTitle}
                 </p>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--text-muted)]">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[#cbd7f7]">
                   <span>{continueItem.subjectName}</span>
                   <span className="inline-flex items-center gap-1">
                     <Clock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -174,8 +266,18 @@ export function HomePage() {
       )}
 
       <section aria-labelledby="home-subjects-heading" className="flex flex-col gap-5">
-        <div className="flex items-end justify-between gap-4">
-          <div className="flex flex-col gap-1">
+        <div className="relative flex items-end justify-between gap-4 overflow-hidden rounded-[var(--radius-lg)] px-3 py-3 sm:px-4">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-[0.07]"
+            style={{
+              backgroundImage: "url('/images/batchhub-tech-pattern.png')",
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              backgroundRepeat: 'no-repeat',
+            }}
+          />
+          <div className="relative z-10 flex flex-col gap-1">
             <h2 id="home-subjects-heading" className="bh-section-title">
               {t.home.subjectsTitle}
             </h2>
@@ -183,7 +285,7 @@ export function HomePage() {
               {t.home.subjectsSubtitle}
             </p>
           </div>
-          <SectionTopologyAccent className="hidden sm:block h-9 w-36 shrink-0 opacity-85" />
+          <SectionTopologyAccent className="relative z-10 hidden sm:block h-9 w-36 shrink-0 opacity-85" />
         </div>
 
         {isLoading ? (

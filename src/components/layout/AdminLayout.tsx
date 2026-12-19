@@ -7,6 +7,7 @@ import {
   FolderOpen,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   ShieldCheck,
   Users,
@@ -34,6 +35,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     { to: '/admin/subjects', label: t.admin.subjects, icon: BookOpen, superOnly: false },
     { to: '/admin/resources', label: t.admin.resources, icon: FolderOpen, superOnly: false },
     { to: '/admin/exams', label: t.admin.exams, icon: CalendarDays, superOnly: false },
+    { to: '/admin/announcements', label: t.admin.announcements, icon: Megaphone, superOnly: false },
     { to: '/admin/users', label: t.admin.admins, icon: Users, superOnly: true },
   ].filter((item) => !item.superOnly || isSuperAdmin);
 
@@ -45,14 +47,23 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   return (
     <div className="flex min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-e border-[var(--border-subtle)] bg-[var(--bg-surface)] lg:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-[var(--border-subtle)] px-5">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] text-[var(--text-inverse)]">
+      <aside
+        className="relative hidden w-64 shrink-0 flex-col border-e border-white/10 bg-[#192857] text-white lg:flex"
+        style={{
+          backgroundImage:
+            "linear-gradient(rgba(3, 15, 45, 0.35), rgba(3, 15, 45, 0.35)), url('/images/batchhub-sidebar-tech-bg.png')",
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+        }}
+      >
+        <div className="flex h-16 items-center gap-2.5 border-b border-white/10 px-5">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-white/25 bg-white/15 text-white">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="flex flex-col">
-            <span className="text-sm font-bold leading-tight">{t.brand.name}</span>
-            <span className="text-[11px] text-[var(--text-muted)]">{t.admin.title}</span>
+            <span className="text-sm font-bold leading-tight text-white">{t.brand.name}</span>
+            <span className="text-[11px] text-[#b8c7f3]">{t.admin.title}</span>
           </div>
         </div>
 
@@ -64,10 +75,10 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               end={end}
               className={({ isActive }) =>
                 cn(
-                  'flex min-h-10 items-center gap-3 rounded-[var(--radius-md)] px-3 text-sm font-medium transition-all duration-150',
+                  'flex min-h-10 items-center gap-3 rounded-[var(--radius-md)] px-3 text-sm font-medium transition-all duration-150 focus-visible:outline-white',
                   isActive
-                    ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary-text)] shadow-[inset_0_0_0_1px_var(--accent-primary-border)]'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)]',
+                    ? 'bg-white/20 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]'
+                    : 'text-[#d4defa] hover:bg-white/10 hover:text-white',
                 )
               }
             >
@@ -77,14 +88,17 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           ))}
         </nav>
 
-        <div className="flex flex-col gap-2 border-t border-[var(--border-subtle)] p-3">
+        <div className="flex flex-col gap-2 border-t border-white/10 p-3">
           {profile && (
-            <div className="flex flex-col gap-1 rounded-[var(--radius-md)] bg-[var(--bg-surface-subtle)] p-2.5">
-              <span className="truncate text-xs font-medium text-[var(--text-primary)]">
+            <div className="flex flex-col gap-1.5 rounded-[var(--radius-md)] border border-white/10 bg-white/10 p-2.5">
+              <span className="truncate text-xs font-medium text-white">
                 {profile.email}
               </span>
               <div>
-                <Badge tone={isSuperAdmin ? 'primary' : 'neutral'}>
+                <Badge
+                  tone={isSuperAdmin ? 'primary' : 'neutral'}
+                  className={isSuperAdmin ? 'bg-white/20 text-white border-white/25' : 'bg-white/10 text-[#e2e8fa] border-white/15'}
+                >
                   {isSuperAdmin ? t.admin.roleSuperAdmin : t.admin.roleAdmin}
                 </Badge>
               </div>
@@ -93,7 +107,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
           <Link
             to="/"
-            className="flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)]"
+            className="flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] px-3 text-sm font-medium text-[#d4defa] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-white"
           >
             <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             <span>{t.nav.backToPortal}</span>
@@ -104,7 +118,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             size="sm"
             onClick={() => void handleSignOut()}
             leadingIcon={<LogOut className="h-4 w-4" />}
-            className="justify-start px-3"
+            className="justify-start px-3 text-[#d4defa] hover:bg-white/10 hover:text-white focus-visible:outline-white"
           >
             {t.admin.signOut}
           </Button>

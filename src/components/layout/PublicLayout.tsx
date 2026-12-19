@@ -6,12 +6,14 @@ import {
   Home,
   Info,
   LogIn,
+  Megaphone,
   Menu,
   NotebookPen,
   Search,
   UserCircle2,
   X,
 } from 'lucide-react';
+import { Footer } from '@/components/layout/Footer';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { useLanguage } from '@/i18n';
 import { cn } from '@/lib/cn';
@@ -28,6 +30,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
 
   const navItems = [
     { to: '/', label: t.nav.home, icon: Home, end: true },
+    { to: '/announcements', label: t.nav.announcements, icon: Megaphone },
     { to: '/calendar', label: t.nav.calendar, icon: CalendarDays },
     { to: '/search', label: t.nav.search, icon: Search },
     { to: '/my-notes', label: t.nav.myNotes, icon: NotebookPen },
@@ -167,12 +170,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
         <div className="bh-container">{children}</div>
       </main>
 
-      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] py-6">
-        <div className="bh-container flex flex-col gap-2 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
-          <p>{t.footer.note}</p>
-          <p>{t.brand.tagline}</p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

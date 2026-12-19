@@ -1,10 +1,6 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, CalendarDays, Code2, Cpu, Database, Network, Terminal } from 'lucide-react';
-import heroCsItImg from '@/assets/hero-cs-it.jpg';
-import { HeroNetworkPattern } from '@/components/illustrations/NetworkPatterns';
-import { Badge } from '@/components/ui/Badge';
+import { ArrowRight, CalendarDays, Terminal } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { SearchInput } from '@/components/ui/Input';
 import { useLanguage } from '@/i18n';
@@ -16,74 +12,58 @@ interface HeroSectionProps {
   onSearchSubmit?: () => void;
 }
 
-function HeroFallbackVisual({ altLabel }: { altLabel: string }) {
-  return (
-    <div
-      role="img"
-      aria-label={altLabel}
-      className="flex aspect-[4/3] lg:aspect-[16/11] w-full flex-col justify-between rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-6"
-    >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-[var(--accent-primary)]">
-          <Cpu className="h-5 w-5" aria-hidden="true" />
-          <Code2 className="h-5 w-5" aria-hidden="true" />
-        </div>
-        <div className="flex items-center gap-2 text-[var(--text-muted)]">
-          <Network className="h-5 w-5" aria-hidden="true" />
-          <Database className="h-5 w-5" aria-hidden="true" />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 my-auto py-4">
-        <div className="h-24 rounded-[var(--radius-md)] border border-[var(--pastel-blue-border)] bg-[var(--pastel-blue-bg)] p-3 flex items-end">
-          <Code2 className="h-5 w-5 text-[var(--pastel-blue-ink)]" aria-hidden="true" />
-        </div>
-        <div className="h-24 rounded-[var(--radius-md)] border border-[var(--pastel-sage-border)] bg-[var(--pastel-sage-bg)] p-3 flex items-end">
-          <Network className="h-5 w-5 text-[var(--pastel-sage-ink)]" aria-hidden="true" />
-        </div>
-        <div className="h-24 rounded-[var(--radius-md)] border border-[var(--pastel-lavender-border)] bg-[var(--pastel-lavender-bg)] p-3 flex items-end">
-          <Cpu className="h-5 w-5 text-[var(--pastel-lavender-ink)]" aria-hidden="true" />
-        </div>
-        <div className="h-24 rounded-[var(--radius-md)] border border-[var(--pastel-peach-border)] bg-[var(--pastel-peach-bg)] p-3 flex items-end">
-          <Database className="h-5 w-5 text-[var(--pastel-peach-ink)]" aria-hidden="true" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function HeroSection({
   searchValue,
   onSearchChange,
   onSearchClear,
   onSearchSubmit,
 }: HeroSectionProps) {
-  const { t } = useLanguage();
-  const [imageError, setImageError] = useState(false);
+  const { language, t } = useLanguage();
+  const isRtl = language === 'ar';
+
+  const overlayGradient = isRtl
+    ? 'linear-gradient(265deg, rgba(8, 22, 58, 0.92) 0%, rgba(12, 30, 74, 0.76) 50%, rgba(10, 26, 66, 0.34) 100%)'
+    : 'linear-gradient(95deg, rgba(8, 22, 58, 0.92) 0%, rgba(12, 30, 74, 0.76) 50%, rgba(10, 26, 66, 0.34) 100%)';
 
   return (
     <motion.section
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22 }}
-      className="bh-digital-grid relative w-full overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-sm)]"
+      className="relative w-full overflow-hidden rounded-[var(--radius-xl)] border border-white/15 bg-[#0a1a42] text-white shadow-[var(--shadow-md)]"
     >
-      <HeroNetworkPattern className="pointer-events-none absolute inset-x-0 top-0 h-56 w-full opacity-75" />
-      <div className="relative z-10 grid items-center gap-8 p-6 sm:p-8 lg:grid-cols-[1.02fr_1.08fr] lg:gap-12 lg:p-12 xl:grid-cols-[1fr_1.15fr] xl:gap-16 xl:p-14">
-        {/* Content & Prominent Search Column */}
-        <div className="flex flex-col gap-5">
+      {/* Optimized Hero Background Image */}
+      <img
+        src="/images/batchhub-hero.png"
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        fetchPriority="high"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[72%_center] rtl:object-[28%_center] rtl:-scale-x-100"
+      />
+
+      {/* Subtle Navy Readability Overlay */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{ background: overlayGradient }}
+      />
+
+      {/* Content & Prominent Search */}
+      <div className="relative z-10 flex min-h-[21rem] flex-col justify-center gap-5 p-6 sm:min-h-[23rem] sm:p-10 lg:min-h-[26rem] lg:p-14 xl:p-16">
+        <div className="flex max-w-2xl flex-col gap-5">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="primary">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-medium text-[#e2ebff] backdrop-blur-sm">
               <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t.home.heroEyebrow}</span>
-            </Badge>
+            </span>
           </div>
 
           <div className="flex flex-col gap-3.5">
-            <h1 className="bh-display max-w-2xl text-[var(--text-primary)]">
+            <h1 className="bh-display max-w-2xl text-white">
               {t.home.heroTitle}
             </h1>
-            <p className="max-w-2xl text-base sm:text-lg text-[var(--text-secondary)]">
+            <p className="max-w-2xl text-base sm:text-lg text-[#d6e1fb]">
               {t.home.heroSubtitle}
             </p>
           </div>
@@ -95,7 +75,7 @@ export function HeroSection({
             }}
             className="flex w-full max-w-2xl flex-col gap-2.5 pt-1 sm:flex-row sm:items-center"
           >
-            <div className="flex-1">
+            <div className="flex-1 text-[var(--text-primary)]">
               <SearchInput
                 value={searchValue}
                 onChange={(e) => onSearchChange(e.target.value)}
@@ -109,47 +89,27 @@ export function HeroSection({
               type="submit"
               variant="primary"
               size="lg"
-              className="sm:shrink-0"
+              className="sm:shrink-0 shadow-sm"
               trailingIcon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />}
             >
               {t.actions.search}
             </Button>
           </form>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1 text-sm text-[var(--text-secondary)]">
+          <div className="flex flex-wrap items-center gap-3 pt-1 text-sm">
             <Link
               to="/calendar"
-              className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-3.5 py-2 font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-muted)]"
+              className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-white/25 bg-white/12 px-3.5 py-2 font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20 focus-visible:outline-white"
             >
-              <CalendarDays className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+              <CalendarDays className="h-4 w-4 text-[#a9c3ff]" aria-hidden="true" />
               <span>{t.nav.calendar}</span>
             </Link>
             <Link
               to="/about"
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 font-medium text-[#d6e1fb] transition-colors hover:text-white focus-visible:outline-white"
             >
               <span>{t.nav.about}</span>
             </Link>
-          </div>
-        </div>
-
-        {/* Prominent CS/IT Editorial Visual Column */}
-        <div className="relative w-full">
-          <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] shadow-[var(--shadow-xs)]">
-            {imageError ? (
-              <HeroFallbackVisual altLabel={t.home.heroImageAlt} />
-            ) : (
-              <img
-                src={heroCsItImg}
-                alt={t.home.heroImageAlt}
-                width={1152}
-                height={864}
-                decoding="async"
-                fetchPriority="high"
-                onError={() => setImageError(true)}
-                className="block aspect-[4/3] lg:aspect-[16/11] w-full object-cover"
-              />
-            )}
           </div>
         </div>
       </div>

@@ -1,5 +1,8 @@
 import type {
   AdminRole,
+  AnnouncementPriority,
+  AnnouncementStatus,
+  AnnouncementType,
   HighlightColor,
   HighlightPositionData,
   PastelVariant,
@@ -410,6 +413,89 @@ export interface Database {
           },
         ];
       };
+      announcements: {
+        Row: {
+          id: string;
+          title: string;
+          content: string;
+          announcement_type: AnnouncementType;
+          priority: AnnouncementPriority;
+          status: AnnouncementStatus;
+          publish_at: string;
+          expires_at: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          content: string;
+          announcement_type?: AnnouncementType;
+          priority?: AnnouncementPriority;
+          status?: AnnouncementStatus;
+          publish_at?: string;
+          expires_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          content?: string;
+          announcement_type?: AnnouncementType;
+          priority?: AnnouncementPriority;
+          status?: AnnouncementStatus;
+          publish_at?: string;
+          expires_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'announcements_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      announcement_subjects: {
+        Row: {
+          announcement_id: string;
+          subject_id: string;
+          created_at: string;
+        };
+        Insert: {
+          announcement_id: string;
+          subject_id: string;
+          created_at?: string;
+        };
+        Update: {
+          announcement_id?: string;
+          subject_id?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'announcement_subjects_announcement_id_fkey';
+            columns: ['announcement_id'];
+            isOneToOne: false;
+            referencedRelation: 'announcements';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'announcement_subjects_subject_id_fkey';
+            columns: ['subject_id'];
+            isOneToOne: false;
+            referencedRelation: 'subjects';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -425,6 +511,10 @@ export interface Database {
         Args: Record<string, never>;
         Returns: boolean;
       };
+      is_announcement_publicly_visible: {
+        Args: { target_id: string };
+        Returns: boolean;
+      };
     };
     Enums: {
       admin_role: AdminRole;
@@ -432,6 +522,9 @@ export interface Database {
       pastel_variant: PastelVariant;
       study_note_type: StudyNoteType;
       highlight_color: HighlightColor;
+      announcement_type: AnnouncementType;
+      announcement_priority: AnnouncementPriority;
+      announcement_status: AnnouncementStatus;
     };
   };
 }

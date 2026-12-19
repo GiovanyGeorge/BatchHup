@@ -146,3 +146,36 @@ export interface StudyHistoryEntry {
   createdAt: string;
   updatedAt: string;
 }
+
+export const ANNOUNCEMENT_TYPES = [
+  'general',
+  'exam',
+  'new_material',
+  'important',
+  'update',
+] as const;
+
+export type AnnouncementType = (typeof ANNOUNCEMENT_TYPES)[number];
+
+export const ANNOUNCEMENT_PRIORITIES = ['normal', 'important', 'urgent'] as const;
+
+export type AnnouncementPriority = (typeof ANNOUNCEMENT_PRIORITIES)[number];
+
+export const ANNOUNCEMENT_STATUSES = ['draft', 'scheduled', 'published', 'archived'] as const;
+
+export type AnnouncementStatus = (typeof ANNOUNCEMENT_STATUSES)[number];
+
+export interface Announcement {
+  id: string;
+  title: string;
+  content: string;
+  announcementType: AnnouncementType;
+  priority: AnnouncementPriority;
+  status: AnnouncementStatus;
+  publishAt: string;
+  expiresAt?: string | null;
+  subjectIds: string[];
+  createdBy?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}

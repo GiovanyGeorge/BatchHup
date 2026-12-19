@@ -6,9 +6,11 @@ import {
   supportsBrowserInlinePreview,
 } from './resourceFiles.ts';
 import {
+  isAnnouncementVisibleNow,
   isValidPastelVariant,
   isValidResourceCategory,
   validateAdminInviteInput,
+  validateAnnouncementInput,
   validateExamEventInput,
   validateResourceInput,
   validateStudentDisplayName,
@@ -231,4 +233,103 @@ test('validateStudyBookmarkInput validates resourceId, pageNumber, and optional 
   assert.equal(invalid.ok, false);
   assert.ok(invalid.errors.resourceId);
   assert.ok(invalid.errors.pageNumber);
+});
+
+
+test('validateAnnouncementInput validates general/multi-subject targeting and dates', () => {
+  const validGeneral = validateAnnouncementInput({
+    title: 'Welcome Notice',
+    content: 'General update for all students.',
+    announcementType: 'general',
+    priority: 'normal',
+    status: 'published',
+    publishAt: '2026-12-01T10:00:00.000Z',
+    expiresAt: '2026-12-31T23:59:00.000Z',
+    subjectIds: [],
+  });
+  assert.equal(validGeneral.ok, true);
+  assert.deepEqual(validGeneral.data?.subjectIds, []);
+
+  const validMulti = validateAnnouncementInput({
+    title: 'Exam Room Change',
+    content: 'Moved to Hall C.',
+    announcementType: 'exam',
+    priority: 'urgent',
+    status: 'scheduled',
+    publishAt: '2026-12-10T08:00:00.000Z',
+    subjectIds: [VALID_UUID, VALID_UUID],
+  });
+  assert.equal(validMulti.ok, true);
+  assert.deepEqual(validMulti.data?.subjectIds, [VALID_UUID]);
+
+  const invalid = validateAnnouncementInput({
+    title: '   ',
+    content: '',
+    announcementType: 'general',
+    priority: 'important',
+    status: 'published',
+    publishAt: '2026-12-10T10:00:00.000Z',
+    expiresAt: '2026-12-09T10:00:00.000Z',
+    subjectIds: ['not-a-uuid'],
+  });
+  assert.equal(invalid.ok, false);
+  assert.ok(invalid.errors.title);
+  assert.ok(invalid.errors.content);
+  assert.ok(invalid.errors.expiresAt);
+  assert.ok(invalid.errors.subjectIds);
+});
+
+test('isAnnouncementVisibleNow respects draft, scheduled, published, archived, and expiry', () => {
+  const now = new Date('2026-12-15T12:00:00.000Z');
+
+  assert.equal(
+    isAnnouncementVisibleNow(
+      { status: 'draft', publishAt: '2026-12-01T00:00:00.000Z', expiresAt: null },
+      now,
+    ),
+    false,
+  );
+  assert.equal(
+    isAnnouncementVisibleNow(
+      { status: 'archived', publishAt: '2026-12-01T00:00:00.000Z', expiresAt: null },
+      now,
+    ),
+    false,
+  );
+  assert.equal(
+    isAnnouncementVisibleNow(
+      { status: 'scheduled', publishAt: '2026-12-20T00:00:00.000Z', expiresAt: null },
+      now,
+    ),
+    false,
+  );
+  assert.equal(
+    isAnnouncementVisibleNow(
+      { status: 'scheduled', publishAt: '2026-12-10T00:00:00.000Z', expiresAt: null },
+      now,
+    ),
+    true,
+  );
+  assert.equal(
+    isAnnouncementVisibleNow(
+      {
+        status: 'published',
+        publishAt: '2026-12-01T00:00:00.000Z',
+        expiresAt: '2026-12-14T23:59:59.000Z',
+      },
+      now,
+    ),
+    false,
+  );
+  assert.equal(
+    isAnnouncementVisibleNow(
+      {
+        status: 'published',
+        publishAt: '2026-12-01T00:00:00.000Z',
+        expiresAt: '2026-12-20T00:00:00.000Z',
+      },
+      now,
+    ),
+    true,
+  );
 });

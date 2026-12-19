@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, FolderOpen, User } from 'lucide-react';
+import { ArrowLeft, FolderOpen, Megaphone, User } from 'lucide-react';
+import { AnnouncementCard } from '@/components/announcements/AnnouncementCard';
 import { SubjectFallbackArt } from '@/components/illustrations/CoverFallbacks';
 import { Badge } from '@/components/ui/Badge';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
@@ -12,7 +13,13 @@ import { EmptyState, ErrorState } from '@/components/ui/StatePanels';
 import { useLanguage } from '@/i18n';
 import { isValidResourceCategory } from '@/lib/validation';
 import { publicDataClient } from '@/services/data';
-import { RESOURCE_CATEGORIES, type Resource, type ResourceCategory, type Subject } from '@/types/domain';
+import {
+  RESOURCE_CATEGORIES,
+  type Announcement,
+  type Resource,
+  type ResourceCategory,
+  type Subject,
+} from '@/types/domain';
 
 export function SubjectDetailPage() {
   const { subjectId } = useParams<{ subjectId: string }>();
@@ -26,6 +33,7 @@ export function SubjectDetailPage() {
 
   const [subject, setSubject] = useState<Subject | null>(null);
   const [resources, setResources] = useState<Resource[]>([]);
+  const [subjectAnnouncements, setSubjectAnnouncements] = useState<Announcement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [coverBroken, setCoverBroken] = useState(false);
@@ -46,10 +54,15 @@ export function SubjectDetailPage() {
       setSubject(foundSubject);
 
       if (foundSubject) {
-        const list = await publicDataClient.listPublishedResources(foundSubject.id);
+        const [list, anns] = await Promise.all([
+          publicDataClient.listPublishedResources(foundSubject.id),
+          publicDataClient.listPublishedAnnouncements({ subjectId: foundSubject.id }),
+        ]);
         setResources(list);
+        setSubjectAnnouncements(anns);
       } else {
         setResources([]);
+        setSubjectAnnouncements([]);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : t.states.errorDescription);
@@ -217,6 +230,36 @@ export function SubjectDetailPage() {
           <div className="flex flex-col gap-3">
             {filteredResources.map((resource) => (
               <StudentResourceRow key={resource.id} resource={resource} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Subject-Specific Announcements (separate from downloadable resources) */}
+      <section aria-labelledby="subject-announcements-heading" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="subject-announcements-heading" className="bh-section-title">
+            {t.announcements.subjectTitle}
+          </h2>
+          {subjectAnnouncements.length > 0 && (
+            <Badge tone="primary">{subjectAnnouncements.length}</Badge>
+          )}
+        </div>
+
+        {subjectAnnouncements.length === 0 ? (
+          <div className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 text-sm text-[var(--text-muted)]">
+            <Megaphone className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{t.announcements.emptySubjectTitle}</span>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {subjectAnnouncements.map((item) => (
+              <AnnouncementCard
+                key={item.id}
+                announcement={item}
+                subjectsById={new Map([[subject.id, subject]])}
+                compact
+              />
             ))}
           </div>
         )}

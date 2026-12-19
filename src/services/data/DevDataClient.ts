@@ -1,4 +1,5 @@
 import type {
+  AnnouncementInput,
   ExamEventInput,
   ResourceInput,
   StudyBookmarkInput,
@@ -9,6 +10,7 @@ import type {
 import type {
   AdminProfile,
   AdminRole,
+  Announcement,
   ExamEvent,
   HighlightColor,
   Resource,
@@ -64,6 +66,14 @@ export class DevFallbackPublicDataClient implements PublicDataRepository {
 
   async listExamEvents(): Promise<ExamEvent[]> {
     return [];
+  }
+
+  async listPublishedAnnouncements(): Promise<Announcement[]> {
+    return [];
+  }
+
+  async getPublishedAnnouncementById(_id: string): Promise<Announcement | null> {
+    return null;
   }
 
   async search(_query: SearchQuery): Promise<SearchResult> {
@@ -135,6 +145,22 @@ export class DevFallbackAdminDataClient implements AdminDataRepository {
   }
 
   async deleteExamEvent(_id: string): Promise<void> {
+    this.notConfigured();
+  }
+
+  async listAllAnnouncements(): Promise<Announcement[]> {
+    return [];
+  }
+
+  async createAnnouncement(_input: AnnouncementInput): Promise<Announcement> {
+    this.notConfigured();
+  }
+
+  async updateAnnouncement(_id: string, _input: AnnouncementInput): Promise<Announcement> {
+    this.notConfigured();
+  }
+
+  async deleteAnnouncement(_id: string): Promise<void> {
     this.notConfigured();
   }
 

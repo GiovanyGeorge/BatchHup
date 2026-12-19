@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   isValidHighlightColor,
   isValidUuid,
+  validateAnnouncementInput,
   validateCoverImageFile,
   validateExamEventInput,
   validateResourceInput,
@@ -9,6 +10,7 @@ import {
   validateStudyHighlightInput,
   validateStudyNoteInput,
   validateSubjectInput,
+  type AnnouncementInput,
   type ExamEventInput,
   type ResourceInput,
   type StudyBookmarkInput,
@@ -20,6 +22,7 @@ import type { Database } from '@/services/supabase/database.types';
 import type {
   AdminProfile,
   AdminRole,
+  Announcement,
   ExamEvent,
   HighlightColor,
   Resource,
@@ -53,6 +56,45 @@ type StudyNoteRow = Database['public']['Tables']['study_notes']['Row'];
 type StudyHighlightRow = Database['public']['Tables']['study_highlights']['Row'];
 type StudyBookmarkRow = Database['public']['Tables']['study_bookmarks']['Row'];
 type StudyHistoryRow = Database['public']['Tables']['study_history']['Row'];
+type AnnouncementRow = Database['public']['Tables']['announcements']['Row'];
+
+function mapAnnouncement(row: AnnouncementRow, subjectIds: string[]): Announcement {
+  return {
+    id: row.id,
+    title: row.title,
+    content: row.content,
+    announcementType: row.announcement_type,
+    priority: row.priority,
+    status: row.status,
+    publishAt: row.publish_at,
+    expiresAt: row.expires_at,
+    subjectIds,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+async function fetchAnnouncementSubjectMap(
+  supabase: SupabaseClient<Database>,
+  announcementIds: string[],
+): Promise<Map<string, string[]>> {
+  const map = new Map<string, string[]>();
+  if (announcementIds.length === 0) return map;
+
+  const { data, error } = await supabase
+    .from('announcement_subjects')
+    .select('announcement_id, subject_id')
+    .in('announcement_id', announcementIds);
+
+  throwIfError(error);
+  for (const row of data ?? []) {
+    const list = map.get(row.announcement_id) ?? [];
+    list.push(row.subject_id);
+    map.set(row.announcement_id, list);
+  }
+  return map;
+}
 
 function mapProfile(row: ProfileRow): AdminProfile {
   return {
@@ -275,6 +317,87 @@ export class SupabasePublicDataClient implements PublicDataRepository {
 
     throwIfError(error);
     return (data ?? []).map(mapExamEvent);
+  }
+
+  async listPublishedAnnouncements(
+    options: { subjectId?: string; limit?: number } = {},
+  ): Promise<Announcement[]> {
+    const nowIso = new Date().toISOString();
+
+    if (options.subjectId) {
+      if (!isValidUuid(options.subjectId)) return [];
+      const { data: links, error: linksError } = await this.supabase
+        .from('announcement_subjects')
+        .select('announcement_id')
+        .eq('subject_id', options.subjectId);
+
+      throwIfError(linksError);
+      const ids = Array.from(new Set((links ?? []).map((l) => l.announcement_id)));
+      if (ids.length === 0) return [];
+
+      let query = this.supabase
+        .from('announcements')
+        .select('*')
+        .in('id', ids)
+        .in('status', ['published', 'scheduled'])
+        .lte('publish_at', nowIso)
+        .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+        .order('publish_at', { ascending: false });
+
+      if (options.limit && options.limit > 0) {
+        query = query.limit(options.limit);
+      }
+
+      const { data, error } = await query;
+      throwIfError(error);
+      const rows = data ?? [];
+      const subjectMap = await fetchAnnouncementSubjectMap(
+        this.supabase,
+        rows.map((r) => r.id),
+      );
+      return rows.map((row) => mapAnnouncement(row, subjectMap.get(row.id) ?? []));
+    }
+
+    let query = this.supabase
+      .from('announcements')
+      .select('*')
+      .in('status', ['published', 'scheduled'])
+      .lte('publish_at', nowIso)
+      .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+      .order('publish_at', { ascending: false });
+
+    if (options.limit && options.limit > 0) {
+      query = query.limit(options.limit);
+    }
+
+    const { data, error } = await query;
+    throwIfError(error);
+    const rows = data ?? [];
+    const subjectMap = await fetchAnnouncementSubjectMap(
+      this.supabase,
+      rows.map((r) => r.id),
+    );
+    return rows.map((row) => mapAnnouncement(row, subjectMap.get(row.id) ?? []));
+  }
+
+  async getPublishedAnnouncementById(id: string): Promise<Announcement | null> {
+    if (!isValidUuid(id)) return null;
+    const nowIso = new Date().toISOString();
+
+    const { data, error } = await this.supabase
+      .from('announcements')
+      .select('*')
+      .eq('id', id)
+      .in('status', ['published', 'scheduled'])
+      .lte('publish_at', nowIso)
+      .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+      .maybeSingle();
+
+    throwIfError(error);
+    if (!data) return null;
+
+    const subjectMap = await fetchAnnouncementSubjectMap(this.supabase, [data.id]);
+    return mapAnnouncement(data, subjectMap.get(data.id) ?? []);
   }
 
   async search(query: SearchQuery): Promise<SearchResult> {
@@ -635,6 +758,113 @@ export class SupabaseAdminDataClient implements AdminDataRepository {
 
     throwIfError(error);
     return mapProfile(data!);
+  }
+
+  async listAllAnnouncements(): Promise<Announcement[]> {
+    const { data, error } = await this.supabase
+      .from('announcements')
+      .select('*')
+      .order('publish_at', { ascending: false })
+      .order('created_at', { ascending: false });
+
+    throwIfError(error);
+    const rows = data ?? [];
+    const subjectMap = await fetchAnnouncementSubjectMap(
+      this.supabase,
+      rows.map((r) => r.id),
+    );
+    return rows.map((row) => mapAnnouncement(row, subjectMap.get(row.id) ?? []));
+  }
+
+  private async syncAnnouncementSubjects(
+    announcementId: string,
+    subjectIds: string[],
+  ): Promise<void> {
+    const { error: deleteError } = await this.supabase
+      .from('announcement_subjects')
+      .delete()
+      .eq('announcement_id', announcementId);
+    throwIfError(deleteError);
+
+    if (subjectIds.length > 0) {
+      const { error: insertError } = await this.supabase
+        .from('announcement_subjects')
+        .insert(
+          subjectIds.map((subjectId) => ({
+            announcement_id: announcementId,
+            subject_id: subjectId,
+          })),
+        );
+      throwIfError(insertError);
+    }
+  }
+
+  async createAnnouncement(
+    input: AnnouncementInput,
+    createdBy?: string | null,
+  ): Promise<Announcement> {
+    const parsed = validateAnnouncementInput(input);
+    if (!parsed.ok || !parsed.data) {
+      throw new DataAccessError(
+        'Validation failed for announcement.',
+        'VALIDATION_ERROR',
+        parsed.errors,
+      );
+    }
+
+    const { data, error } = await this.supabase
+      .from('announcements')
+      .insert({
+        title: parsed.data.title,
+        content: parsed.data.content,
+        announcement_type: parsed.data.announcementType,
+        priority: parsed.data.priority,
+        status: parsed.data.status,
+        publish_at: parsed.data.publishAt,
+        expires_at: parsed.data.expiresAt ?? null,
+        created_by: createdBy ?? null,
+      })
+      .select('*')
+      .single();
+
+    throwIfError(error);
+    await this.syncAnnouncementSubjects(data!.id, parsed.data.subjectIds);
+    return mapAnnouncement(data!, parsed.data.subjectIds);
+  }
+
+  async updateAnnouncement(id: string, input: AnnouncementInput): Promise<Announcement> {
+    const parsed = validateAnnouncementInput(input);
+    if (!parsed.ok || !parsed.data) {
+      throw new DataAccessError(
+        'Validation failed for announcement.',
+        'VALIDATION_ERROR',
+        parsed.errors,
+      );
+    }
+
+    const { data, error } = await this.supabase
+      .from('announcements')
+      .update({
+        title: parsed.data.title,
+        content: parsed.data.content,
+        announcement_type: parsed.data.announcementType,
+        priority: parsed.data.priority,
+        status: parsed.data.status,
+        publish_at: parsed.data.publishAt,
+        expires_at: parsed.data.expiresAt ?? null,
+      })
+      .eq('id', id)
+      .select('*')
+      .single();
+
+    throwIfError(error);
+    await this.syncAnnouncementSubjects(data!.id, parsed.data.subjectIds);
+    return mapAnnouncement(data!, parsed.data.subjectIds);
+  }
+
+  async deleteAnnouncement(id: string): Promise<void> {
+    const { error } = await this.supabase.from('announcements').delete().eq('id', id);
+    throwIfError(error);
   }
 }
 

@@ -24,6 +24,14 @@ import { AuthProvider } from '@/services/auth/AuthContext';
 const StudyReaderPage = lazy(() =>
   import('@/pages/public/StudyReaderPage').then((m) => ({ default: m.StudyReaderPage })),
 );
+const AnnouncementsPage = lazy(() =>
+  import('@/pages/public/AnnouncementsPage').then((m) => ({ default: m.AnnouncementsPage })),
+);
+const AnnouncementDetailPage = lazy(() =>
+  import('@/pages/public/AnnouncementDetailPage').then((m) => ({
+    default: m.AnnouncementDetailPage,
+  })),
+);
 const MyNotesPage = lazy(() =>
   import('@/pages/student/MyNotesPage').then((m) => ({ default: m.MyNotesPage })),
 );
@@ -41,6 +49,11 @@ const AdminResourcesPage = lazy(() =>
 );
 const AdminExamsPage = lazy(() =>
   import('@/pages/admin/AdminExamsPage').then((m) => ({ default: m.AdminExamsPage })),
+);
+const AdminAnnouncementsPage = lazy(() =>
+  import('@/pages/admin/AdminAnnouncementsPage').then((m) => ({
+    default: m.AdminAnnouncementsPage,
+  })),
 );
 const AdminUsersPage = lazy(() =>
   import('@/pages/admin/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage })),
@@ -81,6 +94,22 @@ function AppRoutes() {
           element={
             <PublicLayout>
               <StudyReaderPage />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/announcements"
+          element={
+            <PublicLayout>
+              <AnnouncementsPage />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/announcements/:announcementId"
+          element={
+            <PublicLayout>
+              <AnnouncementDetailPage />
             </PublicLayout>
           }
         />
@@ -194,6 +223,16 @@ function AppRoutes() {
             <ProtectedAdminRoute>
               <AdminLayout>
                 <AdminExamsPage />
+              </AdminLayout>
+            </ProtectedAdminRoute>
+          }
+        />
+        <Route
+          path="/admin/announcements"
+          element={
+            <ProtectedAdminRoute>
+              <AdminLayout>
+                <AdminAnnouncementsPage />
               </AdminLayout>
             </ProtectedAdminRoute>
           }

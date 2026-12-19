@@ -1,6 +1,13 @@
 import {
+  ANNOUNCEMENT_PRIORITIES,
+  ANNOUNCEMENT_STATUSES,
+  ANNOUNCEMENT_TYPES,
   RESOURCE_CATEGORIES,
   type AdminRole,
+  type Announcement,
+  type AnnouncementPriority,
+  type AnnouncementStatus,
+  type AnnouncementType,
   type HighlightColor,
   type HighlightPositionData,
   type PastelVariant,
@@ -612,6 +619,124 @@ export function validateStudyBookmarkInput(
       resourceId,
       pageNumber: input.pageNumber,
       title,
+    },
+  };
+}
+
+export interface AnnouncementInput {
+  title: string;
+  content: string;
+  announcementType: AnnouncementType;
+  priority: AnnouncementPriority;
+  status: AnnouncementStatus;
+  publishAt: string;
+  expiresAt?: string | null;
+  subjectIds: string[];
+}
+
+export function isValidAnnouncementType(value: string): value is AnnouncementType {
+  return (ANNOUNCEMENT_TYPES as readonly string[]).includes(value);
+}
+
+export function isValidAnnouncementPriority(value: string): value is AnnouncementPriority {
+  return (ANNOUNCEMENT_PRIORITIES as readonly string[]).includes(value);
+}
+
+export function isValidAnnouncementStatus(value: string): value is AnnouncementStatus {
+  return (ANNOUNCEMENT_STATUSES as readonly string[]).includes(value);
+}
+
+export function isAnnouncementVisibleNow(
+  announcement: Pick<Announcement, 'status' | 'publishAt' | 'expiresAt'>,
+  now: Date = new Date(),
+): boolean {
+  if (announcement.status !== 'published' && announcement.status !== 'scheduled') {
+    return false;
+  }
+  const publishMs = Date.parse(announcement.publishAt);
+  if (Number.isNaN(publishMs) || publishMs > now.getTime()) {
+    return false;
+  }
+  if (announcement.expiresAt) {
+    const expiresMs = Date.parse(announcement.expiresAt);
+    if (Number.isNaN(expiresMs) || expiresMs <= now.getTime()) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function validateAnnouncementInput(
+  input: AnnouncementInput,
+): ValidationResult<AnnouncementInput> {
+  const errors: Record<string, string> = {};
+  const title = input.title.trim();
+  const content = input.content.trim();
+
+  if (!title) {
+    errors.title = 'Announcement title is required.';
+  } else if (title.length > 200) {
+    errors.title = 'Announcement title must be 200 characters or fewer.';
+  }
+
+  if (!content) {
+    errors.content = 'Announcement content is required.';
+  } else if (content.length > 10000) {
+    errors.content = 'Announcement content must be 10,000 characters or fewer.';
+  }
+
+  if (!isValidAnnouncementType(input.announcementType)) {
+    errors.announcementType = 'Invalid announcement type.';
+  }
+
+  if (!isValidAnnouncementPriority(input.priority)) {
+    errors.priority = 'Invalid announcement priority.';
+  }
+
+  if (!isValidAnnouncementStatus(input.status)) {
+    errors.status = 'Invalid announcement status.';
+  }
+
+  const publishDate = new Date(input.publishAt);
+  if (!input.publishAt.trim() || Number.isNaN(publishDate.getTime())) {
+    errors.publishAt = 'A valid publication date and time is required.';
+  }
+
+  let normalizedExpiresAt: string | null = null;
+  if (input.expiresAt && input.expiresAt.trim()) {
+    const expiresDate = new Date(input.expiresAt);
+    if (Number.isNaN(expiresDate.getTime())) {
+      errors.expiresAt = 'Expiration date must be a valid date and time.';
+    } else if (!Number.isNaN(publishDate.getTime()) && expiresDate.getTime() <= publishDate.getTime()) {
+      errors.expiresAt = 'Expiration date must be after the publication date.';
+    } else {
+      normalizedExpiresAt = expiresDate.toISOString();
+    }
+  }
+
+  const uniqueSubjectIds = Array.from(
+    new Set(input.subjectIds.map((id) => id.trim()).filter(Boolean)),
+  );
+  if (uniqueSubjectIds.some((id) => !isValidUuid(id))) {
+    errors.subjectIds = 'One or more selected subjects are invalid.';
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return { ok: false, errors };
+  }
+
+  return {
+    ok: true,
+    errors: {},
+    data: {
+      title,
+      content,
+      announcementType: input.announcementType,
+      priority: input.priority,
+      status: input.status,
+      publishAt: publishDate.toISOString(),
+      expiresAt: normalizedExpiresAt,
+      subjectIds: uniqueSubjectIds,
     },
   };
 }

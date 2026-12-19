@@ -1,4 +1,5 @@
 import type {
+  AnnouncementInput,
   ExamEventInput,
   ResourceInput,
   StudyBookmarkInput,
@@ -9,6 +10,7 @@ import type {
 import type {
   AdminProfile,
   AdminRole,
+  Announcement,
   ExamEvent,
   HighlightColor,
   Resource,
@@ -68,6 +70,8 @@ export interface PublicDataRepository {
   listAllPublishedResources(): Promise<Resource[]>;
   getPublishedResourceById(id: string): Promise<PublishedResourceWithSubject | null>;
   listExamEvents(): Promise<ExamEvent[]>;
+  listPublishedAnnouncements(options?: { subjectId?: string; limit?: number }): Promise<Announcement[]>;
+  getPublishedAnnouncementById(id: string): Promise<Announcement | null>;
   search(query: SearchQuery): Promise<SearchResult>;
 }
 
@@ -138,6 +142,11 @@ export interface AdminDataRepository {
   createExamEvent(input: ExamEventInput): Promise<ExamEvent>;
   updateExamEvent(id: string, input: ExamEventInput): Promise<ExamEvent>;
   deleteExamEvent(id: string): Promise<void>;
+
+  listAllAnnouncements(): Promise<Announcement[]>;
+  createAnnouncement(input: AnnouncementInput, createdBy?: string | null): Promise<Announcement>;
+  updateAnnouncement(id: string, input: AnnouncementInput): Promise<Announcement>;
+  deleteAnnouncement(id: string): Promise<void>;
 
   listAdminProfiles(): Promise<AdminProfile[]>;
   updateAdminProfile(
