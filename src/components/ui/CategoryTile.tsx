@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { BookOpen, ChevronRight, FileCheck2, FileText, FolderKanban } from 'lucide-react';
+import { BookOpen, ChevronRight, FileCheck2, FileText, FolderKanban, LibraryBig } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import type { ResourceCategory } from '@/types/domain';
 
@@ -16,6 +16,7 @@ const categoryIconMap: Record<ResourceCategory, typeof BookOpen> = {
   summaries: FileText,
   sections_sheets: FolderKanban,
   previous_exams: FileCheck2,
+  exam_bank: LibraryBig,
 };
 
 export function CategoryTile({

@@ -8,10 +8,31 @@ export interface ResolvedLegacyLinks {
   fileFormatLabel: string | null;
 }
 
+export function isHtmlResource(
+  mimeType?: string | null,
+  fileName?: string | null,
+): boolean {
+  const lowerMime = mimeType?.toLowerCase() ?? '';
+  if (lowerMime === 'text/html' || lowerMime.startsWith('text/html;')) {
+    return true;
+  }
+  if (fileName && fileName.includes('.')) {
+    const ext = fileName.split('.').pop()?.trim().toLowerCase() ?? '';
+    if (ext === 'html' || ext === 'htm') {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function extractFileFormatLabel(
   fileName?: string | null,
   mimeType?: string | null,
 ): string | null {
+  if (isHtmlResource(mimeType, fileName)) {
+    return 'HTML';
+  }
+
   if (fileName && fileName.includes('.')) {
     const ext = fileName.split('.').pop()?.trim();
     if (ext && ext.length <= 6) {
@@ -35,6 +56,12 @@ export function supportsBrowserInlinePreview(
   mimeType?: string | null,
   fileName?: string | null,
 ): boolean {
+  // Never render uploaded HTML inside the BatchHub Study Reader / app origin.
+  // HTML files are opened as standalone signed URLs in a separate browser tab.
+  if (isHtmlResource(mimeType, fileName)) {
+    return false;
+  }
+
   const format = extractFileFormatLabel(fileName, mimeType);
   if (mimeType) {
     const lower = mimeType.toLowerCase();

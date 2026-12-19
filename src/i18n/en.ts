@@ -30,6 +30,7 @@ export const en = {
     summaries: 'Summaries',
     sections_sheets: 'Sections & Sheets',
     previous_exams: 'Previous Exams',
+    exam_bank: 'Exam Bank',
   },
   actions: {
     search: 'Search',
@@ -82,6 +83,10 @@ export const en = {
     linkUnavailable: 'File link unavailable',
     devLinkNotice: 'File link is unavailable while storage is in local development mode.',
     fileMissingOrExpired: 'This file is missing, unpublished, or its access link expired.',
+    htmlStandaloneBadge: 'Web Page',
+    htmlStandaloneHint:
+      'Interactive HTML file — opens as an isolated standalone page in a new tab.',
+    openingLink: 'Opening...',
     countLabel: 'resources',
   },
   search: {
@@ -247,7 +252,8 @@ export const en = {
       replaceFile: 'Replace File',
       uploadingProgress: 'Uploading...',
       selectedFileLabel: 'Attached file',
-      noFileAttached: 'No file uploaded yet. Choose a PDF, PPT/PPTX, DOC/DOCX, or image file.',
+      noFileAttached:
+        'No file uploaded yet. Choose a PDF, HTML, PPT/PPTX, DOC/DOCX, or image file.',
       storagePathLabel: 'Storage Object Path',
       fileName: 'File Name',
       mimeType: 'MIME Type',

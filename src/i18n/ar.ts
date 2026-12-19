@@ -32,6 +32,7 @@ export const ar: TranslationDictionary = {
     summaries: 'الملخصات',
     sections_sheets: 'السكاشن والشيتات',
     previous_exams: 'امتحانات سابقة',
+    exam_bank: 'بنك الامتحانات',
   },
   actions: {
     search: 'بحث',
@@ -83,6 +84,10 @@ export const ar: TranslationDictionary = {
     linkUnavailable: 'رابط الملف غير متاح',
     devLinkNotice: 'رابط الملف غير متاح أثناء تشغيل التخزين في وضع التطوير المحلي.',
     fileMissingOrExpired: 'هذا الملف غير متوفر أو غير منشور أو انتهت صلاحية رابط الوصول.',
+    htmlStandaloneBadge: 'صفحة ويب',
+    htmlStandaloneHint:
+      'ملف HTML تفاعلي — يُفتح كصفحة مستقلة ومعزولة في تبويب جديد.',
+    openingLink: 'جاري الفتح...',
     countLabel: 'ملفات',
   },
   search: {
@@ -246,7 +251,8 @@ export const ar: TranslationDictionary = {
       replaceFile: 'استبدال الملف',
       uploadingProgress: 'جاري الرفع...',
       selectedFileLabel: 'الملف المرفق',
-      noFileAttached: 'لم يتم رفع ملف بعد. اختر ملف PDF أو PPT/PPTX أو DOC/DOCX أو صورة.',
+      noFileAttached:
+        'لم يتم رفع ملف بعد. اختر ملف PDF أو HTML أو PPT/PPTX أو DOC/DOCX أو صورة.',
       storagePathLabel: 'مسار التخزين',
       fileName: 'اسم الملف',
       mimeType: 'نوع الملف MIME',

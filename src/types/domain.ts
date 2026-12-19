@@ -2,13 +2,14 @@ export type Language = 'en' | 'ar';
 export type TextDirection = 'ltr' | 'rtl';
 
 /**
- * Fixed BatchHub resource categories — never add unapproved categories.
+ * Approved BatchHub resource categories.
  */
 export const RESOURCE_CATEGORIES = [
   'doctor_slides',
   'summaries',
   'sections_sheets',
   'previous_exams',
+  'exam_bank',
 ] as const;
 
 export type ResourceCategory = (typeof RESOURCE_CATEGORIES)[number];

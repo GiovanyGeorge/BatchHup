@@ -359,6 +359,7 @@ export const RESOURCE_ALLOWED_MIME_TYPES = [
   'application/x-zip-compressed',
   'text/plain',
   'text/csv',
+  'text/html',
   'image/jpeg',
   'image/png',
   'image/webp',
@@ -375,22 +376,43 @@ export const RESOURCE_ALLOWED_EXTENSIONS = [
   'zip',
   'txt',
   'csv',
+  'html',
+  'htm',
   'jpg',
   'jpeg',
   'png',
   'webp',
 ] as const;
 
+export const RESOURCE_BLOCKED_EXTENSIONS = [
+  'exe',
+  'bat',
+  'cmd',
+  'apk',
+  'msi',
+  'com',
+  'scr',
+  'ps1',
+  'vbs',
+  'sh',
+  'dll',
+] as const;
+
 export function validateResourceUploadFile(
   file: File,
   maxBytes = 50 * 1024 * 1024,
 ): string | null {
-  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  const ext = file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase() ?? '' : '';
+
+  if ((RESOURCE_BLOCKED_EXTENSIONS as readonly string[]).includes(ext)) {
+    return `Executable files (.${ext}) are not allowed for security reasons.`;
+  }
+
   const mimeAllowed = (RESOURCE_ALLOWED_MIME_TYPES as readonly string[]).includes(file.type);
   const extAllowed = (RESOURCE_ALLOWED_EXTENSIONS as readonly string[]).includes(ext);
 
-  if (!mimeAllowed && !(file.type === '' && extAllowed)) {
-    return 'Unsupported file type. Allowed: PDF, PPT, PPTX, DOC, DOCX, XLS, XLSX, ZIP, TXT, CSV, JPG, PNG, WebP.';
+  if (!extAllowed || (!mimeAllowed && file.type !== '')) {
+    return 'Unsupported file type. Allowed: PDF, PPT, PPTX, DOC, DOCX, XLS, XLSX, ZIP, TXT, CSV, HTML, HTM, JPG, PNG, WebP.';
   }
   if (file.size <= 0) {
     return 'Selected file is empty.';

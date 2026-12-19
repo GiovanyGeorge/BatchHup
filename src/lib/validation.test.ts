@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   extractFileFormatLabel,
+  isHtmlResource,
   resolveResourceFileInfo,
   supportsBrowserInlinePreview,
 } from './resourceFiles.ts';
@@ -13,6 +14,7 @@ import {
   validateAnnouncementInput,
   validateExamEventInput,
   validateResourceInput,
+  validateResourceUploadFile,
   validateStudentDisplayName,
   validateStudyBookmarkInput,
   validateStudyHighlightInput,
@@ -51,6 +53,7 @@ test('validateResourceInput enforces UUID, fixed 4 categories, and storagePath',
   assert.equal(isValidResourceCategory('summaries'), true);
   assert.equal(isValidResourceCategory('sections_sheets'), true);
   assert.equal(isValidResourceCategory('previous_exams'), true);
+  assert.equal(isValidResourceCategory('exam_bank'), true);
   assert.equal(isValidResourceCategory('announcements'), false);
 
   assert.equal(isValidPastelVariant('sage'), true);
@@ -332,4 +335,23 @@ test('isAnnouncementVisibleNow respects draft, scheduled, published, archived, a
     ),
     true,
   );
+});
+
+test('Exam Bank HTML handling isolates HTML from inline reader and blocks executables', () => {
+  assert.equal(isHtmlResource('text/html', 'quiz.html'), true);
+  assert.equal(isHtmlResource('text/html; charset=utf-8', 'notes.bin'), true);
+  assert.equal(isHtmlResource('', 'practice.htm'), true);
+  assert.equal(isHtmlResource('application/pdf', 'slides.pdf'), false);
+
+  assert.equal(extractFileFormatLabel('practice.htm', ''), 'HTML');
+  assert.equal(supportsBrowserInlinePreview('text/html', 'quiz.html'), false);
+  assert.equal(supportsBrowserInlinePreview('', 'practice.htm'), false);
+
+  const htmlFile = new File(['<h1>Quiz</h1>'], 'exam-bank.html', { type: 'text/html' });
+  assert.equal(validateResourceUploadFile(htmlFile), null);
+
+  for (const blockedName of ['malware.exe', 'script.bat', 'run.cmd', 'app.apk']) {
+    const blocked = new File(['x'], blockedName, { type: 'application/octet-stream' });
+    assert.ok(validateResourceUploadFile(blocked));
+  }
 });

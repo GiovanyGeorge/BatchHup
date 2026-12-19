@@ -1,5 +1,5 @@
 import { envConfig } from '@/config/env';
-import { supportsBrowserInlinePreview } from '@/lib/resourceFiles';
+import { isHtmlResource, supportsBrowserInlinePreview } from '@/lib/resourceFiles';
 import { validateResourceUploadFile } from '@/lib/validation';
 import { getSupabaseClient } from '@/services/supabase/client';
 import type {
@@ -183,10 +183,12 @@ export class SupabaseStorageAdapter implements StorageAdapter {
     expiresInSeconds?: number;
   }): Promise<SignedResourceUrls> {
     const path = params.storagePath?.trim() ?? '';
+    const isHtml = isHtmlResource(params.mimeType, params.fileName);
     const supportsInlinePreview = supportsBrowserInlinePreview(
       params.mimeType,
       params.fileName,
     );
+    const needsInlineSignedUrl = supportsInlinePreview || isHtml;
 
     if (!path || path.startsWith('dev_')) {
       return {
@@ -215,7 +217,7 @@ export class SupabaseStorageAdapter implements StorageAdapter {
     const ttl = params.expiresInSeconds ?? 3600;
 
     const [previewRes, downloadRes] = await Promise.all([
-      supportsInlinePreview
+      needsInlineSignedUrl
         ? supabase.storage.from(bucket).createSignedUrl(path, ttl)
         : Promise.resolve({ data: null, error: null }),
       supabase.storage

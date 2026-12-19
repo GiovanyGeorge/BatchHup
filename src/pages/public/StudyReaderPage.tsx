@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Download, FileQuestion, FileText } from 'lucide-react';
+import { ArrowLeft, Download, ExternalLink, FileQuestion, FileText, Globe } from 'lucide-react';
 import { PdfStudyViewer } from '@/components/reader/PdfStudyViewer';
 import { ReaderNotesSidebar } from '@/components/reader/ReaderNotesSidebar';
 import { Badge } from '@/components/ui/Badge';
@@ -12,7 +12,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useLanguage } from '@/i18n';
 import { formatFileSize, formatReadableDate } from '@/lib/date';
 import { saveLocalReadingProgress } from '@/lib/readingProgress';
-import { extractFileFormatLabel } from '@/lib/resourceFiles';
+import { extractFileFormatLabel, isHtmlResource } from '@/lib/resourceFiles';
 import { useAuth } from '@/services/auth/AuthContext';
 import { publicDataClient, studentStudyClient } from '@/services/data';
 import { storageAdapter } from '@/services/storage';
@@ -26,7 +26,12 @@ import type {
   Subject,
 } from '@/types/domain';
 
-function detectViewerKind(resource: Resource): 'pdf' | 'image' | 'text' | 'unsupported' {
+function detectViewerKind(
+  resource: Resource,
+): 'pdf' | 'image' | 'text' | 'html_external' | 'unsupported' {
+  if (isHtmlResource(resource.mimeType, resource.fileName)) {
+    return 'html_external';
+  }
   const format = extractFileFormatLabel(resource.fileName, resource.mimeType);
   const mime = resource.mimeType?.toLowerCase() ?? '';
   if (mime.includes('pdf') || format === 'PDF') return 'pdf';
@@ -437,6 +442,48 @@ export function StudyReaderPage() {
                 }
               }}
               onDownload={() => void handleDownloadOriginal()}
+            />
+          ) : viewerKind === 'html_external' ? (
+            <EmptyState
+              icon={<Globe className="h-7 w-7 text-[var(--accent-primary)]" aria-hidden="true" />}
+              title={t.subjectDetail.htmlStandaloneBadge}
+              description={t.subjectDetail.htmlStandaloneHint}
+              action={
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      void (async () => {
+                        try {
+                          const signed = await storageAdapter.getSignedAccessUrls({
+                            storageBucket: resource.storageBucket,
+                            storagePath: resource.storagePath,
+                            fileName: resource.fileName,
+                            mimeType: resource.mimeType,
+                            expiresInSeconds: 3600,
+                          });
+                          if (signed.error || !signed.previewUrl) {
+                            throw new Error(signed.error || t.subjectDetail.fileMissingOrExpired);
+                          }
+                          window.open(signed.previewUrl, '_blank', 'noopener,noreferrer');
+                        } catch {
+                          showToast(t.subjectDetail.fileMissingOrExpired, 'error');
+                        }
+                      })();
+                    }}
+                    leadingIcon={<ExternalLink className="h-4 w-4" />}
+                  >
+                    {t.actions.open}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() => void handleDownloadOriginal()}
+                    leadingIcon={<Download className="h-4 w-4" />}
+                  >
+                    {t.actions.download}
+                  </Button>
+                </div>
+              }
             />
           ) : viewerKind === 'image' && signedUrls.previewUrl ? (
             <div className="flex flex-col items-center justify-center rounded-[var(--radius-xl)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-6">

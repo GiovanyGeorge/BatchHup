@@ -654,7 +654,7 @@ export function AdminResourcesPage() {
                 </span>
                 <input
                   type="file"
-                  accept=".pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.zip,.txt,.csv,.jpg,.jpeg,.png,.webp"
+                  accept=".pdf,.html,.htm,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.zip,.txt,.csv,.jpg,.jpeg,.png,.webp"
                   onChange={(e) => void handleFileUpload(e)}
                   disabled={uploadingFile}
                   className="sr-only"
