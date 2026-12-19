@@ -24,6 +24,9 @@ import { AuthProvider } from '@/services/auth/AuthContext';
 const StudyReaderPage = lazy(() =>
   import('@/pages/public/StudyReaderPage').then((m) => ({ default: m.StudyReaderPage })),
 );
+const HtmlViewerPage = lazy(() =>
+  import('@/pages/public/HtmlViewerPage').then((m) => ({ default: m.HtmlViewerPage })),
+);
 const AnnouncementsPage = lazy(() =>
   import('@/pages/public/AnnouncementsPage').then((m) => ({ default: m.AnnouncementsPage })),
 );
@@ -97,6 +100,7 @@ function AppRoutes() {
             </PublicLayout>
           }
         />
+        <Route path="/resources/:resourceId/view" element={<HtmlViewerPage />} />
         <Route
           path="/announcements"
           element={

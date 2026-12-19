@@ -39,31 +39,16 @@ export function StudentResourceRow({
   const readerPath = `/resources/${resource.id}`;
 
   /**
-   * Generates a fresh signed URL on the isolated Supabase Storage origin
-   * and opens the standalone HTML webpage in a new tab (noopener, noreferrer).
+   * Opens the HTML resource in a new browser tab using BatchHub's isolated
+   * opaque-origin sandboxed viewer (`/resources/:id/view`).
+   * This renders CSS/JS/interactivity properly even though Supabase Storage
+   * serves `text/html` as raw text for XSS protection.
    */
-  const handleOpenHtmlStandalone = async () => {
+  const handleOpenHtmlStandalone = () => {
     if (busyOpenExternal) return;
     setBusyOpenExternal(true);
-    setUnavailableMsg(null);
-
     try {
-      const signed = await storageAdapter.getSignedAccessUrls({
-        storageBucket: resource.storageBucket,
-        storagePath: resource.storagePath,
-        fileName: resource.fileName,
-        mimeType: resource.mimeType,
-        expiresInSeconds: 3600,
-      });
-
-      if (signed.error || !signed.previewUrl) {
-        throw new Error(signed.error || t.subjectDetail.fileMissingOrExpired);
-      }
-
-      window.open(signed.previewUrl, '_blank', 'noopener,noreferrer');
-    } catch {
-      setUnavailableMsg(t.subjectDetail.fileMissingOrExpired);
-      showToast(t.subjectDetail.fileMissingOrExpired, 'error');
+      window.open(`/resources/${resource.id}/view`, '_blank', 'noopener,noreferrer');
     } finally {
       setBusyOpenExternal(false);
     }

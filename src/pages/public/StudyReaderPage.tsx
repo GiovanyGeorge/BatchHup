@@ -453,23 +453,11 @@ export function StudyReaderPage() {
                   <Button
                     variant="primary"
                     onClick={() => {
-                      void (async () => {
-                        try {
-                          const signed = await storageAdapter.getSignedAccessUrls({
-                            storageBucket: resource.storageBucket,
-                            storagePath: resource.storagePath,
-                            fileName: resource.fileName,
-                            mimeType: resource.mimeType,
-                            expiresInSeconds: 3600,
-                          });
-                          if (signed.error || !signed.previewUrl) {
-                            throw new Error(signed.error || t.subjectDetail.fileMissingOrExpired);
-                          }
-                          window.open(signed.previewUrl, '_blank', 'noopener,noreferrer');
-                        } catch {
-                          showToast(t.subjectDetail.fileMissingOrExpired, 'error');
-                        }
-                      })();
+                      window.open(
+                        `/resources/${resource.id}/view`,
+                        '_blank',
+                        'noopener,noreferrer',
+                      );
                     }}
                     leadingIcon={<ExternalLink className="h-4 w-4" />}
                   >
